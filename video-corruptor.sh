@@ -30,7 +30,7 @@ set -eu
 #-
 
 # Defaults, set to that value if yet unset
-corru_audio_fmt="alaw"
+corru_audio_fmt="u8"
 corru_audio_rate="44100"
 ffmpeg_pix_fmt="yuv420p"
 ffmpeg_output_codec="libx264"
