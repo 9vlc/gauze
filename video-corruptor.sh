@@ -1,5 +1,5 @@
 #!/bin/sh
-set -euo pipefail
+set -eu
 
 #-
 # SPDX-License-Identifier: BSD-2-Clause
