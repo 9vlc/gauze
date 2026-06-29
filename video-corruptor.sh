@@ -2,31 +2,33 @@
 set -eu
 
 #-
-# SPDX-License-Identifier: BSD-2-Clause
-#
-# Copyright (c) 2023-2025 Alexey Laurentsyeu
-# All rights reserved.
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2023-2026 Alexey Laurentsyeu <alex@paidbsd.org>
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions
 # are met:
-# 1. Redistributions of source code must retain the above copyright
-#    notice, this list of conditions and the following disclaimer.
-# 2. Redistributions in binary form must reproduce the above copyright
-#    notice, this list of conditions and the following disclaimer in the
-#    documentation and/or other materials provided with the distribution.
 #
-# THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
-# ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-# ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
-# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
-# OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
-# HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
-# LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
-# OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
-# SUCH DAMAGE.
+# 1. Redistributions of source code must retain the above copyright
+# 	notice, this list of conditions and the following disclaimer.
+# 2. Redistributions in binary form must reproduce the above copyright
+# 	notice, this list of conditions and the following disclaimer in the
+# 	documentation and/or other materials provided with the distribution.
+# 3. Neither the name of the copyright holder nor the names of its
+# 	contributors may be used to endorse or promote products derived from
+# 	this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+# LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+# A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+# HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+# SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+# TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+# PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+# LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+# NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+# SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #-
 
 # Defaults, set to that value if yet unset
@@ -48,18 +50,22 @@ helpmsg()
 {
 	cat << EOL
 --- video-corruptor.sh ---
-usage: $0 -i [input] -o [output] ... -f [ffmpeg args]
+Usage: $0 -i [input] -o [output] ... -f [ffmpeg args]
 
-args:
--i 		Input video file
--o 		Output video file
--f		Start of FFmpeg arguments
--p 		Intermediate raw video pixel format
--r 		Intermediate raw audio rate
--a 		Intermediate raw audio format
--c 		Output file CRF
--m		Let FFmpeg detect output format (useful for images)
--h 		Show this message
+Arguments:
+  -i 		Input video file
+  -o 		Output video file
+  -f		Start of FFmpeg arguments
+  -p 		Intermediate raw video pixel format
+  -r 		Intermediate raw audio rate
+  -a 		Intermediate raw audio format
+  -c 		Output file CRF
+  -m		Let FFmpeg automatically detect output format
+  -h 		Show this message
+
+Example usage:
+$ ./video-corruptor.sh -i image.png -m -o corrupt.png \
+	-f -af afftfilt="real=re*cos(1)-im*sin(1):imag=re*sin(1)+im*cos(1)"
 EOL
 	exit 1
 }
@@ -104,7 +110,7 @@ elif ! ( touch "$output_file" && rm "$output_file" ) >/dev/null 2>&1; then
 elif [ "$f_set" -eq 0 ] || [ -z "${*:-}" ]; then
 	error \
 		"No FFmpeg filter pipeline after '-f', please add one" \
-		"Example: -f -af acrusher=bits=16:samples=64:mix=0.1,aexciter" \
+		"Example: -f -af highpass=f=50" \
 		"https://ffmpeg.org/ffmpeg-filters.html"
 fi
 
@@ -152,6 +158,5 @@ ffmpeg \
 		-video_size "$video_dimensions" \
 		-pix_fmt "$ffmpeg_pix_fmt" \
 		-i pipe: \
-		-c:v png \
 		"$output_file" || exit "$?"
   fi
