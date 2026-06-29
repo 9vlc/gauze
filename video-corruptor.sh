@@ -64,7 +64,7 @@ Arguments:
   -h 		Show this message
 
 Example usage:
-$ ./video-corruptor.sh -i image.png -m -o corrupt.png \
+$ ./video-corruptor.sh -i image.png -m -o corrupt.png \\
 	-f -af afftfilt="real=re*cos(1)-im*sin(1):imag=re*sin(1)+im*cos(1)"
 EOL
 	exit 1
