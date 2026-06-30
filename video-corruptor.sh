@@ -1,5 +1,5 @@
 #!/bin/sh
-set -eu
+set -u
 
 #-
 # SPDX-License-Identifier: BSD-3-Clause
@@ -31,24 +31,27 @@ set -eu
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #-
 
-# Defaults, set to that value if yet unset
-corru_audio_fmt="u8"
-corru_audio_rate="44100"
-ffmpeg_pix_fmt="yuv420p"
-ffmpeg_output_codec="libx264"
-ffmpeg_output_crf="0" # Lossless output for these crispy pixels
+#
+# Defaults
+#
+c_aud_fmt="u8"
+c_aud_rate="44100"
+c_pix_fmt="yuv420p"
+c_vid_codec="libx264"
+c_vid_crf="0" # Do lossless for crispy pixels
 
-# Code and things start here!
-
+#
+# Some functions
+#
 error()
 {
-	printf 'Error ==> %s\n' "$@" 1>&2
+	>&2 printf 'Error: %s\n' "$@"
 	exit 1
 }
 
 helpmsg()
 {
-	cat << EOL
+	>&2 cat << eol
 --- video-corruptor.sh ---
 Usage: $0 -i [input] -o [output] ... -f [ffmpeg args]
 
@@ -66,7 +69,7 @@ Arguments:
 Example usage:
 $ ./video-corruptor.sh -i image.png -m -o corrupt.png \\
 	-f -af afftfilt="real=re*cos(1)-im*sin(1):imag=re*sin(1)+im*cos(1)"
-EOL
+eol
 	exit 1
 }
 
@@ -74,89 +77,90 @@ if [ -z "$*" ]; then
 	helpmsg
 fi
 
-f_set=0
-m_set=0
-argnum=1
-for arg in "$@"; do
-	argnum=$((argnum+1))
-	case "$arg" in
-	-i) eval input_file="\$$argnum" ;;
-	-o) eval output_file="\$$argnum" ;;
-	-f) shift $((argnum-1)) ; f_set=1; break ;;
-	-p) eval ffmpeg_pix_fmt="\$$argnum" ;;
-	-r) eval corru_audio_rate="\$$argnum" ;;
-	-a) eval corru_audio_fmt="\$$argnum" ;;
-	-c) eval ffmpeg_output_crf="\$$argnum" ;;
-	-m) m_set=1 ;;
+#
+# Parse arguments
+#
+
+a_m_set=0
+a_f_set=0
+a_num=1
+for a in "$@"; do
+	a_num=$((a_num+1))
+	case "$a" in
+	-i) eval a_input="\$$a_num" ;;
+	-o) eval a_output="\$$a_num" ;;
+	-p) eval c_pix_fmt="\$$a_num" ;;
+	-r) eval c_aud_rate="\$$a_num" ;;
+	-a) eval c_aud_fmt="\$$a_num" ;;
+	-c) eval c_vid_crf="\$$a_num" ;;
+	-m) a_m_set=1 ;;
+	-f) shift $((a_num-1)) ; a_f_set=1; break ;;
 	-h) helpmsg ;;
 	*) : ;;
 	esac
 done
 
-# checks
+#
+# Run some checks
+#
 
-if ! command -v ffmpeg >/dev/null 2>&1; then
-	error "FFmpeg not found"
-fi
-
-if [ -z "${input_file:-}" ]; then
+if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+	error "FFmpeg / FFprobe not found"
+elif [ -z "${a_input:-}" ]; then
 	error "Missing input file"
-elif [ -z "${output_file:-}" ]; then
+elif [ -z "${a_output:-}" ]; then
 	error "Missing output file"
-elif [ ! -e "$input_file" ] || [ -d "$input_file" ]; then
-	error "Invalid input file: $input_file"
-elif ! ( touch "$output_file" && rm "$output_file" ) >/dev/null 2>&1; then
+elif ! ( touch "$a_output" && rm "$a_output" ) >/dev/null 2>&1; then
 	error "Cannot write to $output_file"
-elif [ "$f_set" -eq 0 ] || [ -z "${*:-}" ]; then
+elif [ "$a_f_set" -eq 0 ] || [ -z "${*:-}" ]; then
 	error \
 		"No FFmpeg filter pipeline after '-f', please add one" \
 		"Example: -f -af highpass=f=50" \
 		"https://ffmpeg.org/ffmpeg-filters.html"
 fi
 
-video_dimensions="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$input_file")"
-# Die carrying FFmpeg's exit code if it errors out from the input file
-if [ "$?" != 0 ]; then
-	exit "$?"
-fi
-video_framerate="$(ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of csv=s=x:p=0 "$input_file")"
-if [ "$?" != 0 ]; then
-	exit "$?"
-fi
+#
+# Grab dimensions and framerate
+#
+eval "$(ffprobe -loglevel error \
+	-select_streams v:0 \
+	-show_entries stream=width,height,avg_frame_rate \
+	-of default=noprint_wrappers=1 \
+	"$a_input")"
 
-ffmpeg \
-	-y \
-	-i "$input_file" \
+w_width="$width" ; unset width
+w_height="$height" ; unset height
+w_avg_frame_rate="$avg_frame_rate" ; unset avg_frame_rate
+
+ffmpeg -loglevel warning -y \
+	-i "$a_input" \
 	-c:v rawvideo \
-	-pix_fmt "$ffmpeg_pix_fmt" \
+	-pix_fmt "$c_pix_fmt" \
 	-f rawvideo \
 	pipe: \
-| ffmpeg \
-	-y \
-	-f "$corru_audio_fmt" \
-	-ar "$corru_audio_rate" \
+| ffmpeg -loglevel warning -y \
+	-f "$c_aud_fmt" \
+	-ar "$c_aud_rate" \
 	-i pipe: \
 	"$@" `: corruption args` \
-	-f "$corru_audio_fmt" \
+	-f "$c_aud_fmt" \
 	pipe: \
-| if [ "$m_set" -eq 0 ]; then
-	ffmpeg \
-		-y \
+| if [ "$a_m_set" -eq 0 ]; then
+	ffmpeg -loglevel warning -y \
 		-f rawvideo \
-		-r "$video_framerate" \
-		-video_size "$video_dimensions" \
-		-pix_fmt "$ffmpeg_pix_fmt" \
+		-r "$w_avg_frame_rate" \
+		-video_size "${w_width}x${w_height}" \
+		-pix_fmt "$c_pix_fmt" \
 		-i pipe: \
-		-c:v "$ffmpeg_output_codec" \
-		-crf "$ffmpeg_output_crf" \
-		"$output_file" || exit "$?"
+		-c:v "$c_vid_codec" \
+		-crf "$c_vid_crf" \
+		"$a_output" || exit "$?"
   else
-	ffmpeg \
-		-y \
+	ffmpeg -loglevel warning -y \
 		-f rawvideo \
-		-r "$video_framerate" \
-		-video_size "$video_dimensions" \
-		-pix_fmt "$ffmpeg_pix_fmt" \
+		-r "$w_avg_frame_rate" \
+		-video_size "${w_width}x${w_height}" \
+		-pix_fmt "$c_pix_fmt" \
 		-i pipe: \
-		"$output_file" || exit "$?"
+		"$a_output" || exit "$?"
   fi
