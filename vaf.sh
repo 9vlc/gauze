@@ -1,6 +1,4 @@
 #!/bin/sh
-set -u
-
 #-
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2023-2026 Alexey Laurentsyeu <alex@paidbsd.org>
@@ -30,6 +28,11 @@ set -u
 # NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #-
+# vaf.sh - Why not apply audio effects to video data?
+# Previously video-corruptor.sh
+# PreviouslyPreviously image-corruptor.sh
+#
+set -u
 
 #
 # Defaults
@@ -52,7 +55,7 @@ error()
 helpmsg()
 {
 	>&2 cat << eol
---- video-corruptor.sh ---
+--- vaf.sh ---
 Usage: $0 -i [input] -o [output] ... -f [ffmpeg args]
 
 Arguments:
@@ -67,8 +70,11 @@ Arguments:
   -h 		Show this message
 
 Example usage:
-$ ./video-corruptor.sh -i image.png -m -o corrupt.png \\
+$ ./vaf.sh -i image.png -m -o corrupt.png \\
 	-f -af afftfilt="real=re*cos(1)-im*sin(1):imag=re*sin(1)+im*cos(1)"
+
+$ ./vaf.sh -i video.mp4 -o corrupt.mp4 -a s8 \\
+	-f -af highpass=f=10
 eol
 	exit 1
 }
