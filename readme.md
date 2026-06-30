@@ -1,5 +1,5 @@
 # gauze (previously ga-utils)
-A collection of FFmpeg utilities for glitch art.
+gauze is a collection of shell scripts for glitch art and fun.
 
 # How-To
 
@@ -31,6 +31,6 @@ Convert a GIMP .gpl palette to a PNG color stripe compatible with FFmpeg.
 Useful for `anacam.sh`!
 
 You can get palette files at
-- https://github.com/Robert-96/gimp-color-palettes/tree/main/palettes
-- https://github.com/denilsonsa/gimp-palettes/tree/master/palettes
-- https://github.com/GNOME/gimp/tree/master/data/palettes
+- [Robert-96/gimp-color-palettes](https://github.com/Robert-96/gimp-color-palettes/tree/main/palettes)
+- [denilsonsa/gimp-palettes](https://github.com/denilsonsa/gimp-palettes/tree/master/palettes)
+- [GNOME/gimp](https://github.com/GNOME/gimp/tree/master/data/palettes)
