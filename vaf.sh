@@ -30,7 +30,7 @@
 # Previously video-corruptor.sh
 # PreviouslyPreviously image-corruptor.sh
 #
-set -u
+set -uo pipefail
 
 #
 # Defaults
@@ -91,12 +91,12 @@ a_num=1
 for a in "$@"; do
 	a_num=$((a_num+1))
 	case "$a" in
-	-i) eval a_input="\$$a_num" ;;
-	-o) eval a_output="\$$a_num" ;;
-	-p) eval c_pix_fmt="\$$a_num" ;;
-	-r) eval c_aud_rate="\$$a_num" ;;
-	-a) eval c_aud_fmt="\$$a_num" ;;
-	-c) eval c_vid_crf="\$$a_num" ;;
+	-i) eval a_input=\"\${$a_num}\" ;;
+	-o) eval a_output=\"\${$a_num}\" ;;
+	-p) eval c_pix_fmt=\"\${$a_num}\" ;;
+	-r) eval c_aud_rate=\"\${$a_num}\" ;;
+	-a) eval c_aud_fmt=\"\${$a_num}\" ;;
+	-c) eval c_vid_crf=\"\${$a_num}\" ;;
 	-m) a_m_set=1 ;;
 	-f) shift $((a_num-1)) ; a_f_set=1; break ;;
 	-h) helpmsg ;;
@@ -130,12 +130,11 @@ eval "$(ffprobe -loglevel error \
 	-select_streams v:0 \
 	-show_entries stream=width,height,avg_frame_rate \
 	-of default=noprint_wrappers=1 \
-	"$a_input")"
+	"$a_input" | awk '{print "w_"$0}')" # prefix vars with w_
 
-w_width="$width" ; unset width
-w_height="$height" ; unset height
-w_avg_frame_rate="$avg_frame_rate" ; unset avg_frame_rate
-
+#
+# Hell
+#
 ffmpeg -loglevel warning -y \
 	-i "$a_input" \
 	-c:v rawvideo \
@@ -149,7 +148,7 @@ ffmpeg -loglevel warning -y \
 	"$@" `: corruption args` \
 	-f "$c_aud_fmt" \
 	pipe: \
-| if [ "$a_m_set" -eq 0 ]; then
+| if [ "$a_m_set" -eq 0 ]; then # You can pipe into ifs
 	ffmpeg -loglevel warning -y \
 		-f rawvideo \
 		-r "$w_avg_frame_rate" \

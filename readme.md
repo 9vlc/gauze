@@ -1,6 +1,10 @@
 # gauze (previously ga-utils)
 gauze is a collection of shell scripts for glitch art and fun.
 
+# Photosensitivity warning
+This program can produce rapidly flashing lights, bright colors and other visuals that can
+trigger photosensitive epilepsy in some people. Please be careful!
+
 # How-To
 
 ## vaf.sh
